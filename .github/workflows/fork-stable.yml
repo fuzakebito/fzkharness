@@ -10,7 +10,7 @@ permissions:
   actions: read
   contents: read
 concurrency:
-  group: fork-stable-release
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 jobs:
   sync:
