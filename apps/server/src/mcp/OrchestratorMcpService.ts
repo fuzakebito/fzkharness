@@ -1373,8 +1373,6 @@ function threadDetail(
     creationSource: projection.thread.creationSource,
     status: threadStatus(shell),
     latestRunId: shell.latestRunId,
-    ...(shell.lastErrorClass == null ? {} : { lastErrorClass: shell.lastErrorClass }),
-    ...(shell.usageLimitResetAt == null ? {} : { usageLimitResetAt: shell.usageLimitResetAt }),
     activeRunId: detailActiveRunId(shell, projection),
     providerInstanceId: projection.thread.modelSelection.instanceId,
     model: projection.thread.modelSelection.model,
@@ -4796,36 +4794,29 @@ const make = Effect.gen(function* () {
           status: interrupted === undefined ? "no_active_run" : "interrupt_requested",
         } satisfies OrchestratorMcpThreadInterruptResult;
       }
-      const interrupt = (followRestart: boolean) =>
-        threadManagement.interruptThread({
+      const result = yield* threadManagement
+        .interruptThread({
           projectId: target.thread.projectId,
           commandId: stableCommandId({
             scope,
             requestKey: key,
-            // A refused first stop leaves its command id rejected.
-            operation: followRestart ? "thread-interrupt-restarted" : "thread-interrupt",
+            operation: "thread-interrupt",
           }),
           threadId: input.threadId,
           ...(input.runId === undefined ? {} : { runId: input.runId }),
-          followRestart,
           reason: agentStopReason(input.reason),
           ...(stoppedBy === undefined ? {} : { stoppedBy }),
-        });
-      const result = yield* interrupt(false).pipe(
-        // A run that a restart cut off is stopped where it continues, as its wait follows it.
-        Effect.filterOrElse(
-          (stopped) => input.runId === undefined || stopped.type !== "already_terminal",
-          () => interrupt(true),
-        ),
-        Effect.mapError((error) =>
-          isThreadManagementError(error)
-            ? threadManagementFailure(error)
-            : failure(
-                "orchestration_error",
-                `Unable to interrupt thread ${input.threadId}: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
-              ),
-        ),
-      );
+        })
+        .pipe(
+          Effect.mapError((error) =>
+            isThreadManagementError(error)
+              ? threadManagementFailure(error)
+              : failure(
+                  "orchestration_error",
+                  `Unable to interrupt thread ${input.threadId}: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
+                ),
+          ),
+        );
       if (result.type === "no_active_run") {
         return {
           threadId: input.threadId,
