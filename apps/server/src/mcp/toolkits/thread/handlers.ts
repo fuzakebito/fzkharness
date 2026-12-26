@@ -185,6 +185,11 @@ const threadGroupsOn = McpInvocationContext.McpInvocationContext.pipe(
   ),
 );
 
+// Linked senders belong to another environment even if their thread IDs happen to match.
+function canAccessInstructions(scope: McpInvocationContext.McpInvocationScope, target: ThreadId) {
+  return scope.thread ? scope.thread.threadId === target : scope.client?.senderThread === undefined;
+}
+
 export const layer = McpToolAccess.toLayer(ThreadToolkit, {
   run_scheduled_task_now: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
@@ -303,13 +308,13 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     McpToolAccess.reads((input) =>
       Effect.gen(function* () {
         const {
+          scope,
           projection: { thread },
         } = yield* readThread(input.threadId);
         return {
           threadId: thread.id,
           modelSelection: thread.modelSelection,
-          ...(McpInvocationContext.callerThread(yield* McpInvocationContext.McpInvocationContext) ||
-          !thread.instructions
+          ...(!canAccessInstructions(scope, thread.id) || !thread.instructions
             ? {}
             : { instructions: thread.instructions }),
           runtimeMode: thread.runtimeMode,
@@ -320,19 +325,23 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     writesThread((input) =>
       Effect.gen(function* () {
         if (input.instructions !== undefined) {
-          if (
-            input.modelSelection !== undefined ||
-            McpInvocationContext.callerThread(yield* McpInvocationContext.McpInvocationContext)
-          )
-            return yield* new OrchestratorMcpFailure({
-              code: "invalid_request",
-              message:
-                "Only external clients can change instructions. Set them separately from modelSelection.",
-            });
           const {
+            scope,
             threads,
             projection: { thread },
           } = yield* readThread(input.threadId);
+          if (!canAccessInstructions(scope, thread.id)) {
+            return yield* new OrchestratorMcpFailure({
+              code: "capability_denied",
+              message: "Agents can change only their own thread instructions.",
+            });
+          }
+          if (input.modelSelection !== undefined) {
+            return yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message: "Set instructions separately from modelSelection.",
+            });
+          }
           const result = yield* threads
             .dispatch({
               type: "thread.metadata.update",

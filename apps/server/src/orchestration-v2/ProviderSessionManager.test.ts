@@ -3135,6 +3135,14 @@ it.effect.each([
       assert.equal(replacement !== original, reopen);
       assert.equal(replacement.providerSession.cwd, reopen ? cwd : runtimePolicy.cwd);
       assert.strictEqual(yield* manager.open(moved), replacement);
+      const changed = {
+        ...moved,
+        runtimePolicy: { ...moved.runtimePolicy, instructions: "New role" },
+      };
+      const updated = yield* manager.open(changed);
+      assert.equal(updated !== replacement, reopen);
+      assert.strictEqual(yield* manager.open(changed), updated);
+      assert.equal((yield* manager.open(moved)) !== updated, reopen);
     }).pipe(Effect.provide(layerTest({ state, idleTimeoutMs: 60_000, capabilities })));
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );

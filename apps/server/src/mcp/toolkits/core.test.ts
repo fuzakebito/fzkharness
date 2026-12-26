@@ -216,6 +216,41 @@ const layerOrchestratorServer = (options: CoreSupportOptions = {}) =>
     Layer.provide(layerCoreSupport(options)),
   );
 
+it.effect(
+  "an agent can replace and clear its own instructions but cannot rewrite a sibling",
+  () => {
+    const other = ThreadId.make("sibling");
+    return Effect.gen(function* () {
+      const server = yield* McpServer.McpServer;
+      const call = (args: Record<string, unknown>) =>
+        server
+          .callTool({ name: "t3_thread_configure", arguments: args })
+          .pipe(
+            Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+            Effect.provideService(McpSchema.McpServerClient, client),
+          );
+      expect((yield* call({ instructions: "New role" })).isError).toBe(false);
+      expect((yield* call({})).structuredContent).toMatchObject({ instructions: "New role" });
+      expect((yield* call({ instructions: "Revised" })).isError).toBe(false);
+      expect((yield* call({})).structuredContent).toMatchObject({ instructions: "Revised" });
+      expect((yield* call({ threadId, instructions: "" })).isError).toBe(false);
+      expect(
+        declaredFailure(yield* call({ threadId: other, instructions: "Change" })),
+      ).toMatchObject({ code: "capability_denied" });
+      expect((yield* call({})).structuredContent).not.toHaveProperty("instructions");
+    }).pipe(
+      Effect.provide(
+        layerThreadServer({
+          seedThreads: [
+            McpToolAccessTestkit.liveThreadShell(threadId),
+            McpToolAccessTestkit.liveThreadShell(other, { activeRunId: null }),
+          ],
+        }),
+      ),
+    );
+  },
+);
+
 it.effect("checks capability through the production registration", () =>
   Effect.gen(function* () {
     const server = yield* McpServer.McpServer;

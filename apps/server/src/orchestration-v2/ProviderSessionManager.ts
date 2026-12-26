@@ -398,6 +398,7 @@ export class ProviderSessionManagerV2 extends Context.Service<
 
 interface LiveSessionEntry {
   readonly openedCwd: string | null;
+  readonly openedInstructions: string | undefined;
   readonly attachedThreadIds: ReadonlySet<ThreadId>;
   readonly lastDetachedThreadId?: ThreadId;
   readonly loadedProviderThreadKeyByThread: ReadonlyMap<ThreadId, string>;
@@ -4132,32 +4133,42 @@ export const layerWithOptions = (
               }
               // An exclusive runtime can capture its launch directory for later native restarts.
               // Shared sessions may legitimately serve threads in different directories.
-              const workspaceChanged =
+              const exclusive =
                 existing !== undefined &&
                 !existing.supportsMultipleProviderThreads &&
-                existing.attachedThreadIds.has(input.threadId) &&
-                existing.openedCwd !== cwd;
+                existing.attachedThreadIds.has(input.threadId)
+                  ? existing
+                  : undefined;
+              const workspaceChanged = exclusive !== undefined && exclusive.openedCwd !== cwd;
+              // ACP takes instructions at session setup. Reopen on the next turn, never
+              // while the current turn is waiting for its own MCP response.
+              const instructionsChanged =
+                exclusive !== undefined &&
+                exclusive.openedInstructions !== input.runtimePolicy.instructions;
+              const reopen = workspaceChanged || instructionsChanged;
               if (
                 existing &&
-                (workspaceChanged ||
-                  (existing.superseded && (yield* Deferred.isDone(existing.superseded))))
+                (reopen || (existing.superseded && (yield* Deferred.isDone(existing.superseded))))
               ) {
                 // Pins such as a listening dev server must not keep a new turn on a stale catalog or directory.
                 yield* releaseEntry({
                   providerSessionId: input.providerSessionId,
                   reason: "manual_shutdown",
-                  detail: workspaceChanged
-                    ? "The thread's working directory changed."
-                    : `Provider instance ${existing.runtime.instanceId} was reconfigured.`,
+                  detail: instructionsChanged
+                    ? "The thread instructions changed."
+                    : workspaceChanged
+                      ? "The thread's working directory changed."
+                      : `Provider instance ${existing.runtime.instanceId} was reconfigured.`,
                   keepIfBusyOtherThan: { providerThreadIds: [], throughRunOrdinal: 0 },
                 });
                 existing = (yield* Ref.get(sessions)).get(key);
-                if (workspaceChanged && existing !== undefined) {
+                if (reopen && existing !== undefined) {
                   return yield* new ProviderSessionOpenError({
                     instanceId: target.instanceId,
                     providerSessionId: target.providerSessionId,
-                    cause:
-                      "The session is still busy in the previous working directory. Retry when the turn finishes.",
+                    cause: instructionsChanged
+                      ? "The session is still busy with previous instructions. Retry when the turn finishes."
+                      : "The session is still busy in the previous working directory. Retry when the turn finishes.",
                   });
                 }
               }
@@ -4303,6 +4314,7 @@ export const layerWithOptions = (
                   .supportsMultipleProviderThreadsPerSession;
               const entry: LiveSessionEntry = {
                 openedCwd: cwd,
+                openedInstructions: input.runtimePolicy.instructions,
                 attachedThreadIds: new Set([input.threadId]),
                 loadedProviderThreadKeyByThread: new Map(),
                 mcpCredentialIdByThread:

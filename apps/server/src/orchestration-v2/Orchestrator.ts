@@ -6102,13 +6102,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const toolOverridesChanged =
       command.type === "thread.tool-overrides.set" &&
       !threadToolOverridesEqual(command.toolOverrides, thread.toolOverrides);
-    const instructionsChanged =
-      command.type === "thread.metadata.update" &&
-      command.instructions !== undefined &&
-      command.instructions !== (thread.instructions ?? "");
-    const sessionSettingsChanged = toolOverridesChanged || instructionsChanged;
     const needsProviderState =
-      sessionSettingsChanged ||
+      toolOverridesChanged ||
       command.type === "thread.runtime-mode.set" ||
       command.type === "thread.model-selection.set" ||
       command.type === "provider.switch" ||
@@ -6171,7 +6166,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                   (session) => !session.capabilities.sessions.supportsRuntimeModeSwitchInSession,
                 )
                 .map((session) => session.id)
-            : sessionSettingsChanged
+            : toolOverridesChanged
               ? (providerContext?.providerSessions ?? []).map((session) => session.id)
               : (providerSwitchPlan?.releaseProviderSessionIds ?? []),
     );
@@ -6194,9 +6189,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           : command.type === "thread.metadata.update" &&
               command.expectedWorktreePath === undefined &&
               command.continuation === undefined
-            ? instructionsChanged
-              ? "change instructions"
-              : "switch worktrees"
+            ? "switch worktrees"
             : undefined;
       // A thread can keep another provider's idle session bound; only the active run's own matters.
       if (
@@ -6237,7 +6230,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
 
     const now = yield* DateTime.now;
-    if (sessionSettingsChanged) {
+    if (toolOverridesChanged) {
       const projection = yield* loadProjectionForCommand(
         command,
         ["runs", "runtimeRequests"],
@@ -6248,9 +6241,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
           commandType: command.type,
-          cause: instructionsChanged
-            ? "Instructions can change once the thread’s current work finishes."
-            : "Tools can change once the thread's current work finishes.",
+          cause: "Tools can change once the thread's current work finishes.",
         });
       }
     }

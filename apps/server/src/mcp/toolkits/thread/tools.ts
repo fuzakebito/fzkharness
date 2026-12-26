@@ -196,7 +196,8 @@ const ThreadConfigureTool = Tool.make("t3_thread_configure", {
     modelSelection: Schema.optional(OrchestratorMcpModelSelection),
     instructions: Schema.optional(
       Schema.String.annotate({
-        description: "External client only. Set separately from modelSelection. Empty clears.",
+        description:
+          "Replace persistent additional instructions for the next turn. Agents can read and change only their own thread's instructions. Set separately from modelSelection. Empty clears.",
       }),
     ),
   }),
