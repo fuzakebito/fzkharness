@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   sync:
-    if: github.repository == 'fuzakebito/t3code' && github.ref == 'refs/heads/main'
+    if: github.repository == 'fuzakebito/fzkharness' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -24,6 +24,10 @@ jobs:
       sha: ${{ steps.sync.outputs.sha }}
       upstream: ${{ steps.sync.outputs.upstream }}
       distribute: ${{ steps.sync.outputs.distribute }}
+      clerk_publishable_key: ${{ steps.sync.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ steps.sync.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ steps.sync.outputs.clerk_cli_oauth_client_id }}
+      relay_url: ${{ steps.sync.outputs.relay_url }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - id: sync
@@ -46,6 +50,12 @@ jobs:
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           bash .fork/sync.sh "$tag"
+          # Read only upstream's public T3 Connect client settings, never source the file.
+          for key in CLERK_PUBLISHABLE_KEY CLERK_JWT_TEMPLATE CLERK_CLI_OAUTH_CLIENT_ID RELAY_URL; do
+            value=$(sed -n "s|^T3CODE_$key=||p" .env.example)
+            [[ -n "$value" && "$value" != *$'\n'* && "$value" != *$'\r'* ]]
+            echo "${key,,}=$value" >> "$GITHUB_OUTPUT"
+          done
           if [[ -f .fork/brand.mjs ]]; then echo 'distribute=yes' >> "$GITHUB_OUTPUT"; fi
 
   bundle:
@@ -55,6 +65,10 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       T3CODE_TELEMETRY_CHANNEL: dev
+      T3CODE_CLERK_PUBLISHABLE_KEY: ${{ needs.sync.outputs.clerk_publishable_key }}
+      T3CODE_CLERK_JWT_TEMPLATE: ${{ needs.sync.outputs.clerk_jwt_template }}
+      T3CODE_CLERK_CLI_OAUTH_CLIENT_ID: ${{ needs.sync.outputs.clerk_cli_oauth_client_id }}
+      T3CODE_RELAY_URL: ${{ needs.sync.outputs.relay_url }}
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -118,10 +132,10 @@ jobs:
       ref: ${{ needs.sync.outputs.sha }}
       release_channel: stable
       relay_client_tracing: false
-      clerk_publishable_key: ""
-      clerk_jwt_template: ""
-      clerk_cli_oauth_client_id: ""
-      relay_url: ""
+      clerk_publishable_key: ${{ needs.sync.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.sync.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.sync.outputs.clerk_cli_oauth_client_id }}
+      relay_url: ${{ needs.sync.outputs.relay_url }}
       label: ${{ matrix.label }}
       runner: ${{ matrix.runner }}
       verify_runner: ${{ matrix.verify_runner }}
@@ -187,5 +201,5 @@ jobs:
           cd release
           sha256sum -c SHA256SUMS
           [[ "$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)" == "$TAG" ]]
-          gh release create "$TAG" --target "$SHA" --title "Unofficial fork $TAG" --latest \
-            --notes "Unofficial build based on pingdotgg/t3code@$UPSTREAM with per-thread instructions. Not affiliated with T3 Tools. No publisher signing or notarization." ./*
+          gh release create "$TAG" --target "$SHA" --title "fzkharness $TAG" --latest \
+            --notes "Unofficial fzkharness build based on pingdotgg/t3code@$UPSTREAM with per-thread instructions. Not affiliated with T3 Tools. No publisher signing or notarization." ./*

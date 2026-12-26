@@ -13,16 +13,18 @@ else
   stable=$(git rev-parse 'FETCH_HEAD^{commit}')
 fi
 # Keep workflow definitions and release tooling under the fork owner's control.
-git restore --source="$stable" --staged --worktree -- . ':!.github/workflows' ':!.fork'
+git restore --source="$stable" --staged --worktree -- . ':!.github/workflows' ':!.fork' ':!README.md'
 paths=(apps/server/src packages/contracts/src packages/provider-core/src docs/user/outside-agents.md)
 # 0.1.18 predates the --local test that the CLI flag test extends.
 if ! grep -q 'start --local asks' apps/server/src/cli/thread.test.ts; then
   paths+=(':!apps/server/src/cli/thread.test.ts')
 fi
 git diff --full-index "$base" HEAD -- "${paths[@]}" | git apply --3way --index
-sed -i "s|pingdotgg/t3code|fuzakebito/t3code|g" packages/shared/src/cliRelease.ts apps/server/src/cli/update.ts apps/desktop/src/app/DesktopStartupRecovery.ts scripts/install.sh scripts/install.ps1 scripts/npm-launcher/t3.mjs
-sed -i 's/feed.owner === "pingdotgg"/feed.owner === "fuzakebito"/' apps/desktop/src/updates/DesktopUpdates.ts
-sed -i 's|https://t3.codes/download\(?channel=nightly\)\?|https://github.com/fuzakebito/t3code/releases/latest|g' packages/shared/src/cliRelease.ts scripts/install.sh scripts/install.ps1
+sed -i "s|pingdotgg/t3code|fuzakebito/fzkharness|g" packages/shared/src/cliRelease.ts apps/server/src/cli/update.ts apps/desktop/src/app/DesktopStartupRecovery.ts scripts/install.sh scripts/install.ps1 scripts/npm-launcher/t3.mjs
+sed -i 's/feed.owner === "pingdotgg"/feed.owner === "fuzakebito"/;s/feed.repo === "t3code"/feed.repo === "fzkharness"/' apps/desktop/src/updates/DesktopUpdates.ts
+sed -i 's|https://t3.codes/download\(?channel=nightly\)\?|https://github.com/fuzakebito/fzkharness/releases/latest|g' packages/shared/src/cliRelease.ts scripts/install.sh scripts/install.ps1
+grep -Fq 'feed.owner === "fuzakebito" && feed.repo === "fzkharness"' apps/desktop/src/updates/DesktopUpdates.ts
+grep -Fq 'fuzakebito/fzkharness' packages/shared/src/cliRelease.ts
 node .fork/name.mjs
 # Only the owner-approved icon pack enables distribution.
 if [[ -f .fork/brand.mjs ]]; then
