@@ -19,3 +19,9 @@ edit("apps/web/index.html",label);
 edit("apps/web/src/components/sidebar/SidebarChrome.tsx", label, ['aria-label="T3"', 'aria-label="fzkharness"'], ['{"Code"}','{"fzkharness"}']);
 edit("apps/web/src/components/ui/standalone-page.tsx",label,[">Code</span>",">fzkharness</span>"]);
 edit("apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml",label);
+
+// Upstream cross-builds Windows on Linux, so its afterPack hook skips this
+// cache. On native Windows it adds hundreds of files to a 90-file installer.
+edit("scripts/prepare-server-compile-cache.cjs",
+  ['if (!["darwin", "win32", "linux"].includes(electronPlatformName)) {',
+   'if (electronPlatformName === "win32") return;\n  if (!["darwin", "win32", "linux"].includes(electronPlatformName)) {']);

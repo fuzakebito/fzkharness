@@ -20,9 +20,18 @@ if ! grep -q 'start --local asks' apps/server/src/cli/thread.test.ts; then
   paths+=(':!apps/server/src/cli/thread.test.ts')
 fi
 git diff --full-index "$base" HEAD -- "${paths[@]}" | git apply --3way --index
-sed -i "s|pingdotgg/t3code|fuzakebito/t3code|g" packages/shared/src/cliRelease.ts apps/desktop/src/app/DesktopStartupRecovery.ts scripts/install.sh scripts/install.ps1 scripts/npm-launcher/t3.mjs
+sed -i "s|pingdotgg/t3code|fuzakebito/t3code|g" packages/shared/src/cliRelease.ts apps/server/src/cli/update.ts apps/desktop/src/app/DesktopStartupRecovery.ts scripts/install.sh scripts/install.ps1 scripts/npm-launcher/t3.mjs
 sed -i 's/feed.owner === "pingdotgg"/feed.owner === "fuzakebito"/' apps/desktop/src/updates/DesktopUpdates.ts
+sed -i 's|https://t3.codes/download\(?channel=nightly\)\?|https://github.com/fuzakebito/t3code/releases/latest|g' packages/shared/src/cliRelease.ts scripts/install.sh scripts/install.ps1
 node .fork/name.mjs
+# Only the owner-approved icon pack enables distribution.
+if [[ -f .fork/brand.mjs ]]; then
+  node .fork/brand.mjs
+  for icon in assets/prod/{black-macos-1024.png,black-universal-1024.png,t3-black-windows.ico,t3-black-web-favicon.ico} apps/web/src/components/t3WordmarkPath.ts; do
+    test -s "$icon"
+    if git diff --quiet "$stable" -- "$icon"; then echo "Unchanged upstream artwork: $icon"; exit 1; fi
+  done
+fi
 git add -u
 git diff --cached --check -- apps/server/src/cli/thread.ts
 echo "Upstream $tag at $stable"

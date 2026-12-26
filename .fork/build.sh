@@ -23,10 +23,15 @@ esac
 # As upstream, ship CLI archives for native runners only.
 if [[ $PLATFORM != mac || $ARCH != x64 ]]; then
   node apps/server/scripts/cli.ts build-exe --verbose
-  mkdir cli-monitor
+  case "$PLATFORM" in
+    mac) key=darwin ;;
+    win) key=win32 ;;
+    linux) key=linux ;;
+  esac
+  mkdir -p "cli-monitor/$key-$ARCH"
   helper=t3-resource-monitor
   if [[ $PLATFORM == win ]]; then helper+=.exe; fi
-  cp "native/resource-monitor/target/$RUST_TARGET/release/$helper" cli-monitor/
+  cp "native/resource-monitor/target/$RUST_TARGET/release/$helper" "cli-monitor/$key-$ARCH/"
   node scripts/build-cli-archive.ts --platform "$PLATFORM" --arch "$ARCH" --version "$version" \
     --resource-monitor-dir cli-monitor --output-dir release-cli
   node scripts/smoke-cli-archive.ts --archive release-cli/* --expect-version "$version"
