@@ -52,11 +52,7 @@ export type CommandOutputTarget = OrchestrationV2SubscribeCommandOutputInput;
 
 export interface CommandOutputHubShape {
   readonly append: (
-    input: CommandOutputTarget & {
-      readonly chunk: string;
-      readonly replace?: boolean | undefined;
-      readonly snapshot?: (() => string) | undefined;
-    },
+    input: CommandOutputTarget & { readonly chunk: string; readonly replace?: boolean | undefined },
   ) => Effect.Effect<void>;
   /** Retains the tail briefly for settlements without output; otherwise rows use persisted output. */
   readonly finish: (input: CommandOutputTarget) => Effect.Effect<void>;
@@ -144,16 +140,12 @@ export const make = Effect.gen(function* () {
       { discard: true },
     );
 
-  const append: CommandOutputHubShape["append"] = (input) =>
+  const append: CommandOutputHubShape["append"] = ({ chunk, replace, ...target }) =>
     Effect.suspend(() => {
-      if (input.chunk.length === 0 && !input.replace) return Effect.void;
-      const key = commandKey(input);
-      const previous = tails.get(key);
-      const recover = !input.replace && previous === undefined ? input.snapshot : undefined;
-      const replace = input.replace === true || recover !== undefined;
-      const chunk = recover === undefined ? input.chunk : recover();
+      if (chunk.length === 0) return Effect.void;
+      const key = commandKey(target);
       const tail = appendTerminalOutput(
-        replace ? EMPTY_TERMINAL_OUTPUT : (previous ?? EMPTY_TERMINAL_OUTPUT),
+        replace === true ? EMPTY_TERMINAL_OUTPUT : (tails.get(key) ?? EMPTY_TERMINAL_OUTPUT),
         chunk,
       );
       setBounded(tails, key, tail, MAX_LIVE_COMMANDS, (oldest) => {
@@ -163,7 +155,7 @@ export const make = Effect.gen(function* () {
           subscriber.pendingAppend = "";
         }
       });
-      return wakeAll(key, chunk, replace);
+      return wakeAll(key, chunk, replace === true);
     });
 
   const finish: CommandOutputHubShape["finish"] = (target) =>

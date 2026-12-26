@@ -21,8 +21,6 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's realPath keeps the requested letter case on macOS.
-import * as NodeFSP from "node:fs/promises";
 import * as NodeUtil from "node:util";
 import { type ProjectId, type ThreadId, trimAsciiWhitespace } from "@t3tools/contracts/baseSchemas";
 import {
@@ -3776,13 +3774,9 @@ export const make = Effect.gen(function* () {
         });
         // Without --path-format, which Git before 2.31 lacks: absolute, or from the physical
         // `checkout`, so a symlinked subdirectory resolves `..` the way Git did.
-        const resolved = path.resolve(
-          yield* fileSystem.realPath(checkout),
-          result.stdout.replace(/\n$/, ""),
+        return yield* fileSystem.realPath(
+          path.resolve(yield* fileSystem.realPath(checkout), result.stdout.replace(/\n$/, "")),
         );
-        // Git records a worktree's repository in the letter case on disk; native realpath corrects
-        // a project path stored in another case.
-        return yield* Effect.promise(() => NodeFSP.realpath(resolved).catch(() => null));
       },
       Effect.orElseSucceed(() => null),
     );
