@@ -4,11 +4,11 @@ Unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). It is not aff
 
 ## Stable builds
 
-[The workflow](../.github/workflows/fork-stable.yml) checks the upstream latest release every six hours. Only plain `vMAJOR.MINOR.PATCH` stable tags qualify. A tag already published here is skipped. Run it manually from Actions to retry a build.
+[The workflow](https://github.com/fuzakebito/fzkharness/actions/workflows/fork-stable.yml) checks the upstream latest release every six hours. Only plain `vMAJOR.MINOR.PATCH` stable tags qualify. A tag already published here is skipped. Run it manually from Actions to retry a build.
 
 Keep fork changes on `main`. Each build starts from the stable tag, applies the thread instruction changes relative to the original fork point and keeps the fork workflow files. A merge conflict stops the build. The generated `fork-stable` branch records the upstream commit in its commit message. Never edit it directly.
 
-The desktop build embeds `fuzakebito/fzkharness` in the GitHub update provider. The standalone CLI uses this repository for release metadata and downloads. An official installation still follows its own feed. Install a fork build first and select the stable channel. Package-manager installations remain under their package manager's control. The workflow does not publish to npm.
+The desktop build embeds `fuzakebito/fzkharness` in the GitHub update provider. The standalone CLI uses this repository for release metadata and downloads. An official installation still follows its own feed. Install a [fork build](https://github.com/fuzakebito/fzkharness/releases/latest) first and select the stable channel. Package-manager installations remain under their package manager's control. The workflow does not publish to npm.
 
 ## Production artwork
 
