@@ -11,7 +11,7 @@ permissions:
   contents: read
 concurrency:
   group: ${{ github.repository }}-${{ github.workflow }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   sync:
     if: github.repository == 'fuzakebito/fzkharness' && github.ref == 'refs/heads/main'
@@ -120,12 +120,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: macOS arm64, runner: macos-latest, verify_runner: '', platform: mac, arch: arm64, target: dmg, rust_target: aarch64-apple-darwin, resource_key: darwin-arm64, cli_archive: true, launch_check: true }
-          - { label: macOS x64, runner: macos-latest, verify_runner: '', platform: mac, arch: x64, target: dmg, rust_target: x86_64-apple-darwin, resource_key: darwin-x64, cli_archive: false, launch_check: false }
           - { label: Linux x64, runner: ubuntu-24.04, verify_runner: '', platform: linux, arch: x64, target: AppImage, rust_target: x86_64-unknown-linux-gnu, resource_key: linux-x64, cli_archive: true, launch_check: true }
-          - { label: Linux arm64, runner: ubuntu-24.04-arm, verify_runner: '', platform: linux, arch: arm64, target: AppImage, rust_target: aarch64-unknown-linux-gnu, resource_key: linux-arm64, cli_archive: true, launch_check: false }
           - { label: Windows x64, runner: ubuntu-24.04, verify_runner: windows-2025, platform: win, arch: x64, target: nsis, rust_target: x86_64-pc-windows-msvc, resource_key: win32-x64, cli_archive: true, launch_check: false }
-          - { label: Windows arm64, runner: ubuntu-24.04, verify_runner: windows-11-arm, platform: win, arch: arm64, target: nsis, rust_target: aarch64-pc-windows-msvc, resource_key: win32-arm64, cli_archive: true, launch_check: false }
     uses: ./.github/workflows/release-desktop.yml
     with:
       version: ${{ needs.sync.outputs.version }}
@@ -152,22 +148,17 @@ jobs:
     if: needs.sync.outputs.distribute == 'yes'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          ref: ${{ needs.sync.outputs.sha }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup-ci-deps
-        with:
-          install-args: --filter=@t3tools/scripts...
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          pattern: "@(desktop|cli)-@(mac|linux|win)-@(arm64|x64)"
+          pattern: "@(desktop|cli)-@(linux|win)-x64"
           path: assets-out
           merge-multiple: true
       - run: |
-          node scripts/merge-release-update-manifests.ts assets-out
+          set -euo pipefail
           cd assets-out
-          for f in latest{,-linux,-linux-arm64,-mac}.yml; do
+          # Upstream suffixes the Windows manifest before uploading it.
+          mv latest-win-x64.yml latest.yml
+          for f in latest.yml latest-linux.yml; do
             test -s "$f"
             test "$(head -n 1 "$f" | tr -d "\047\042\r")" = "version: ${TAG#v}"
           done
@@ -202,4 +193,4 @@ jobs:
           sha256sum -c SHA256SUMS
           [[ "$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)" == "$TAG" ]]
           gh release create "$TAG" --target "$SHA" --title "fzkharness $TAG" --latest \
-            --notes "Unofficial fzkharness build based on pingdotgg/t3code@$UPSTREAM with per-thread instructions. Not affiliated with T3 Tools. No publisher signing or notarization." ./*
+            --notes "Unofficial fzkharness build based on pingdotgg/t3code@$UPSTREAM with per-thread instructions. Not affiliated with T3 Tools. Windows and Linux x64 only. Unsigned builds." ./*

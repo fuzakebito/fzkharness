@@ -8,7 +8,7 @@ An unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code) with persis
 
 ## Install and update
 
-Install a desktop build or standalone CLI from this repository's Releases. Builds are unsigned and not notarized. Stable updates come from this fork. Installing the upstream app or an upstream package-manager build will keep you on its update channel.
+Install the Windows x64 or Linux x64 desktop build or standalone CLI from this repository's Releases. Builds are unsigned. Stable updates come from this fork. Installing the upstream app or an upstream package-manager build will keep you on its update channel.
 
 The CLI command, MCP tools, URL schemes and profile paths are unchanged. The desktop app shares its profile with the upstream app. Close one before starting the other. T3 Connect uses the upstream public client configuration.
 

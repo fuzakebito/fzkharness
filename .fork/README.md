@@ -14,7 +14,7 @@ The desktop build embeds `fuzakebito/fzkharness` in the GitHub update provider. 
 
 The approved F>_ artwork lives in `.fork/icons`. The sync step installs it and the monochrome wordmark through `.fork/brand.mjs` before packaging. Removing that script pauses distribution.
 
-The fork calls the unmodified upstream `release-desktop.yml` with GitHub-hosted runners. It cross-builds Windows installers on Linux with the matching WSL CLI archive and verifies them on Windows. GitHub supplies the update repository through `GITHUB_REPOSITORY`. T3 Connect uses the four public client settings from the stable tag’s `.env.example`. No server or signing secrets are required. The workflow combines architecture-specific update manifests and publishes the matching installers, blockmaps, CLI archives and SHA256SUMS. No publisher certificates are configured. Do not assume macOS in-app installation will work without signing.
+For Windows x64 and Linux x64, the fork calls the unmodified upstream `release-desktop.yml` with GitHub-hosted runners. It cross-builds Windows installers on Linux with the matching WSL CLI archive and verifies them on Windows. GitHub supplies the update repository through `GITHUB_REPOSITORY`. T3 Connect uses the four public client settings from the stable tag’s `.env.example`. No server or signing secrets are required. The workflow publishes the Windows and Linux x64 update manifests with the matching installers, blockmaps, CLI archives and SHA256SUMS. No publisher certificates are configured.
 
 ## Compatibility
 
