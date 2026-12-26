@@ -1520,22 +1520,7 @@ export const resolveProviderMaintenanceCapabilitiesEffect = Effect.fn(
       env,
       platform: yield* HostProcess.Platform,
     };
-    const resolved = yield* resolver.resolve(context);
-    const update = resolved.update;
-    // The updater runs in the server's environment, which can lack the package manager that
-    // installed the provider.
-    const canRunUpdate =
-      update === null ||
-      (yield* resolveCommandPath(update.executable, {
-        env: { ...stripAppImageRuntimeEnv(yield* HostProcess.Environment), ...update.env },
-      })) !== null;
-    const capabilities = canRunUpdate
-      ? resolved
-      : makeManualOnlyProviderMaintenanceCapabilities({
-          provider: resolved.provider,
-          packageName: resolved.packageName,
-          installPath: realCommandPath,
-        });
+    const capabilities = yield* resolver.resolve(context);
     return {
       ...capabilities,
       commandPath:

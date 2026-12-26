@@ -1,14 +1,12 @@
-<img src="./.fork/icons/192.png" width="80" height="80" alt="F&gt;_" />
+<p align="center">
+  <a href="https://t3.codes">
+    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
+  </a>
+</p>
 
-# fzkharness
+<h1 align="center">T3 Code</h1>
 
-Unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code) with per-thread instructions. Not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
-
-[Download fzkharness](https://github.com/fuzakebito/t3code/releases/latest) · [Updates and compatibility](./.fork/README.md)
-
-## Upstream documentation
-
-The links below refer to the original project.
+<p align="center">The open-source control plane for coding agents.</p>
 
 <p align="center">
   <a href="https://t3.codes/download"><strong>Download</strong></a> ·
