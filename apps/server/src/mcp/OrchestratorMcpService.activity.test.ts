@@ -384,12 +384,7 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
         let callerUnavailable = false;
         let shellState: Pick<
           OrchestrationV2ThreadShell,
-          | "status"
-          | "latestRunId"
-          | "activeRunId"
-          | "activityRunStatus"
-          | "lastErrorClass"
-          | "usageLimitResetAt"
+          "status" | "latestRunId" | "activeRunId" | "activityRunStatus"
         > = {
           status: "running",
           latestRunId: activeRunId,
@@ -565,18 +560,12 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
           currentRuns = [makeRun({ id: activeRunId, ordinal: 1, status: "failed" })];
           shellState = {
             status: "failed",
-            lastErrorClass: "usage_limit",
-            usageLimitResetAt: "2099-01-01T00:00:00.000Z",
             latestRunId: activeRunId,
             activeRunId: null,
             activityRunStatus: null,
           };
           const failed = yield* service.readThread(makeScope(), { threadId: parentThreadId });
-          expect(failed.thread).toMatchObject({
-            status: "failed",
-            lastErrorClass: "usage_limit",
-            usageLimitResetAt: "2099-01-01T00:00:00.000Z",
-          });
+          expect(failed.thread.status).toBe("failed");
 
           currentRuns = [makeRun({ id: cancelledRunId, ordinal: 2, status: "cancelled" })];
           shellState = {

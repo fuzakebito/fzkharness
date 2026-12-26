@@ -90,14 +90,12 @@ const botLogin = (remark: PullRequestComment) =>
 
 /** Identifies the failed pre-merge checks in a CodeRabbit summary; null when it lists none. */
 function preMergeFailuresDigest(body: string): string | null {
-  const start = body.indexOf("<!-- pre_merge_checks_walkthrough_start -->");
+  const start = body.indexOf("Failed checks");
   if (start === -1) return null;
   const end = body.indexOf("<!-- pre_merge_checks_walkthrough_end -->", start);
-  const section = body.slice(start, end === -1 ? undefined : end);
-  // The heading carries a count; a passed check's explanation can quote the bare words.
-  const failures = section.search(/Failed checks(?:: | \()\d/);
-  if (failures === -1) return null;
-  return NodeCrypto.createHash("sha256").update(section.slice(failures)).digest("base64url");
+  return NodeCrypto.createHash("sha256")
+    .update(body.slice(start, end === -1 ? undefined : end))
+    .digest("base64url");
 }
 
 function isReviewAcknowledgement(
