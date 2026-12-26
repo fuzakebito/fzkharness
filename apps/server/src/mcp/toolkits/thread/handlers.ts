@@ -299,7 +299,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     ),
   ),
   t3_thread_configure: McpToolAccess.either(
-    (input) => input.modelSelection === undefined,
+    (input) => input.modelSelection === undefined && input.instructions === undefined,
     McpToolAccess.reads((input) =>
       Effect.gen(function* () {
         const {
@@ -308,6 +308,10 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
         return {
           threadId: thread.id,
           modelSelection: thread.modelSelection,
+          ...(McpInvocationContext.callerThread(yield* McpInvocationContext.McpInvocationContext) ||
+          !thread.instructions
+            ? {}
+            : { instructions: thread.instructions }),
           runtimeMode: thread.runtimeMode,
           interactionMode: thread.interactionMode,
         };
@@ -315,6 +319,30 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     ),
     writesThread((input) =>
       Effect.gen(function* () {
+        if (input.instructions !== undefined) {
+          if (
+            input.modelSelection !== undefined ||
+            McpInvocationContext.callerThread(yield* McpInvocationContext.McpInvocationContext)
+          )
+            return yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message:
+                "Only external clients can change instructions. Set them separately from modelSelection.",
+            });
+          const {
+            threads,
+            projection: { thread },
+          } = yield* readThread(input.threadId);
+          const result = yield* threads
+            .dispatch({
+              type: "thread.metadata.update",
+              threadId: thread.id,
+              commandId: yield* newCommandId(),
+              instructions: input.instructions,
+            })
+            .pipe(Effect.mapError(dispatchFailure));
+          return { sequence: result.sequence };
+        }
         const modelSelection = yield* required(input.modelSelection, "modelSelection");
         const {
           threads,

@@ -1148,7 +1148,14 @@ const threadListCommand = Command.make("list", {
   ),
 );
 
+const instructionsFlag = Flag.String("instructions").pipe(
+  Flag.withDescription(
+    "Persistent thread instructions for Codex or Antigravity. Pass an empty string to clear.",
+  ),
+  Flag.optional,
+);
 const threadStartCommand = Command.make("start", {
+  instructions: instructionsFlag,
   ...projectLocationFlags,
   project: Argument.String("project").pipe(
     Argument.withSchema(NonBlankString),
@@ -1209,6 +1216,10 @@ const threadStartCommand = Command.make("start", {
             {
               projectId: project.id,
               title,
+              ...Option.match(flags.instructions, {
+                onNone: () => ({}),
+                onSome: (instructions) => ({ instructions }),
+              }),
               ...(flags.generateTitle || launch.generateTitle ? { generateTitle: true } : {}),
               message,
               ...output,
@@ -1473,10 +1484,15 @@ const threadShowCommand = Command.make("show", {
   ),
 );
 
-const ThreadConfiguration = Schema.Struct({ threadId: ThreadId, modelSelection: ModelSelection });
+const ThreadConfiguration = Schema.Struct({
+  threadId: ThreadId,
+  modelSelection: ModelSelection,
+  instructions: Schema.optional(Schema.String),
+});
 const ThreadConfigured = Schema.Struct({ sequence: NonNegativeInt });
 
 const threadConfigureCommand = Command.make("configure", {
+  instructions: instructionsFlag,
   ...projectLocationFlags,
   thread: threadArgument,
   provider: providerFlag,
@@ -1497,6 +1513,13 @@ const threadConfigureCommand = Command.make("configure", {
       yield* withThreadTools(
         flags,
         Effect.fn("cli.thread.configure")(function* (tools) {
+          if (Option.isSome(flags.instructions)) {
+            yield* tools.call(
+              "t3_thread_configure",
+              { threadId, instructions: flags.instructions.value },
+              ThreadConfigured,
+            );
+          }
           if (modelSelection !== undefined) {
             yield* tools.call(
               "t3_thread_configure",
@@ -1510,9 +1533,13 @@ const threadConfigureCommand = Command.make("configure", {
             ThreadConfiguration,
           );
           if (flags.json) {
-            return yield* printJson(configuration.modelSelection);
+            return yield* printJson({
+              ...configuration.modelSelection,
+              ...(configuration.instructions ? { instructions: configuration.instructions } : {}),
+            });
           }
           const { instanceId, model, options = [] } = configuration.modelSelection;
+          if (configuration.instructions) yield* Console.log(configuration.instructions);
           yield* Console.log(
             [
               `${instanceId}/${model}`,

@@ -181,6 +181,9 @@ export const layerFromProjectStore: Layer.Layer<
         const policy = {
           runtimeMode: providerRuntimeMode(input.thread.runtimeMode, supportedRuntimeModes),
           interactionMode: input.thread.interactionMode,
+          ...(input.thread.instructions === undefined
+            ? {}
+            : { instructions: input.thread.instructions }),
           cwd,
           ...(maxRuntimeMode === undefined ? {} : { maxRuntimeMode }),
         };

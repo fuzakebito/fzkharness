@@ -534,6 +534,13 @@ it.effect("a worker launched by a thread starts with that thread's tool override
         },
       });
       yield* call("t3_thread_launch", { projectId, title: "Worker", modelSelection });
+      yield* call("t3_thread_launch", {
+        projectId,
+        title: "Reviewer",
+        modelSelection,
+        instructions: "Review only",
+      });
+      expect(launched.map((input) => input.instructions)).toEqual([undefined, "Review only"]);
 
       expect(launched[0]?.toolOverrides).toEqual(toolOverrides);
     }),

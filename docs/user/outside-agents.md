@@ -64,3 +64,17 @@ t3 thread list
 - `t3 thread list` shows a thread that asked a question as `needs input`. `t3 thread send` answers that question instead of queuing a new turn. With `--fresh` it exits with an error until the question is answered.
 - `t3 thread settle` moves a finished thread out of the active list, as Settle does in the app. A new message brings it back, or run `t3 thread unsettle`.
 - `t3 thread show --json` gives each message `createdBy` (`user`, `agent`, or `system`), `creationSource`, and `senderThreadId`. `creationSource` records how the message reached the thread (`web`, `mobile`, `mcp`, `provider`, or `server`). For messages sent from the composer, the web and desktop apps use `web` and the mobile app uses `mobile`. The Nitro mobile trial uses `mobile` for new chats and `web` for follow-ups. `mcp` covers sends from another thread, an outside agent, or a `t3 thread` command. A person's answer to an agent's question can have `creationSource` set to `server`. A `null` `createdBy` or `creationSource` means that detail is unknown. A `null` `senderThreadId` means no thread on this machine is recorded as the sender. A sender on a linked machine is not shown.
+
+### Persistent thread instructions
+
+Use `--instructions` for directions that should apply on every turn. Put one-time setup steps in the message.
+
+```sh
+id=$(t3 thread start . "Review the current diff" --instructions "Report findings only. Do not edit files.")
+t3 thread configure "$id" --instructions "Focus on concurrency issues."
+t3 thread configure "$id" --instructions ""
+```
+
+The server stores the text on the thread. Codex receives it as application entries in `additionalContext`. Antigravity receives it alongside T3's own instructions when the agent advertises `systemPrompt.append`. Other providers do not apply it. Changing or clearing instructions requires an idle thread and takes effect on the next turn. Earlier conversation history is unchanged.
+
+For MCP, pass `instructions` to `t3_thread_launch` or each entry in `create_threads.threads`. Workers receive only explicitly supplied instructions. External clients can read and update instructions with `t3_thread_configure`. Send a separate request for model changes. Use an empty string to clear the instructions. Thread agents cannot use that tool to change existing instructions.

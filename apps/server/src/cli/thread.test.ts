@@ -900,6 +900,7 @@ it.effect("start --local asks for the project folder and rejects worktree flags"
     });
     const projectId = ProjectId.make("sample");
     const strategies: Array<unknown> = [];
+    const instructions: Array<unknown> = [];
     const start = (...flags: ReadonlyArray<string>) =>
       Command.runWith(threadCommand, { version: "0.0.0" })([
         "start",
@@ -920,12 +921,14 @@ it.effect("start --local asks for the project folder and rejects worktree flags"
           }
           if (tool !== "t3_thread_launch") return Effect.die(`unexpected ${tool} call`);
           strategies.push(args.workspaceStrategy);
+          instructions.push(args.instructions);
           return Effect.succeed({ structuredContent: { threadId, projectId, runId } });
         }),
       );
 
     yield* start();
-    yield* start("--local");
+    yield* start("--local", "--instructions", "Review only");
+    assert.deepEqual(instructions, [undefined, "Review only"]);
     yield* start("--worktree", "main", "--branch", "fix");
     const launched = [
       undefined,

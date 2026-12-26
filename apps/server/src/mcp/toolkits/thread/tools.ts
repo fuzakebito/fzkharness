@@ -180,6 +180,7 @@ const PendingRequestTool = Tool.make("t3_pending_request", {
   .annotate(Tool.OpenWorld, true);
 
 const threadConfiguration = Schema.Struct({
+  instructions: Schema.optional(Schema.String),
   threadId: ThreadId,
   modelSelection: ModelSelection,
   runtimeMode: RuntimeMode,
@@ -193,6 +194,11 @@ const ThreadConfigureTool = Tool.make("t3_thread_configure", {
     environmentId: OrchestratorMcpEnvironmentTarget,
     threadId: Schema.optional(ThreadId),
     modelSelection: Schema.optional(OrchestratorMcpModelSelection),
+    instructions: Schema.optional(
+      Schema.String.annotate({
+        description: "External client only. Set separately from modelSelection. Empty clears.",
+      }),
+    ),
   }),
   success: Schema.Union([threadConfiguration, OrchestrationV2DispatchCommandResult]),
   dependencies: [...commandTool.dependencies, ProviderRegistry.ProviderRegistry],

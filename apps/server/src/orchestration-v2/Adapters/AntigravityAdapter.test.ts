@@ -1085,6 +1085,24 @@ describe("AntigravityAdapter profile MCP wait", () => {
 });
 
 describe("AntigravityAdapter session open", () => {
+  it.effect("appends thread instructions to the built-in prompt on new and resumed sessions", () =>
+    Effect.gen(function* () {
+      const prompts: Array<string | undefined> = [];
+      for (const initialNativeThreadId of [undefined, SESSION_ID]) {
+        yield* openAgyHarness({
+          ...(initialNativeThreadId ? { initialNativeThreadId } : {}),
+          runtimePolicy: { instructions: "Thread only" },
+          runtime: (_, input) => {
+            prompts.push(input.sessionSystemPromptAppend);
+            return {};
+          },
+        });
+      }
+      assert.equal(prompts.length, 2);
+      assert.isTrue(prompts.every((prompt) => prompt?.endsWith("\n\nThread only")));
+    }).pipe(Effect.provide(layerSession)),
+  );
+
   it.effect("keeps an opened session open for 30 minutes of idle", () =>
     Effect.gen(function* () {
       const agy = yield* openAgyHarness();

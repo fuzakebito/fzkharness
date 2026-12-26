@@ -213,6 +213,12 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
     ),
     title: TrimmedNonEmptyString,
     generateTitle: Schema.optional(Schema.Boolean),
+    instructions: Schema.optional(
+      Schema.String.annotate({
+        description:
+          "Persistent additional instructions for this thread only (Codex or Antigravity).",
+      }),
+    ),
     modelSelection: Schema.optional(OrchestratorMcpModelSelection),
     runtimeMode: Schema.optional(RuntimeMode),
     interactionMode: Schema.optional(ProviderInteractionMode),

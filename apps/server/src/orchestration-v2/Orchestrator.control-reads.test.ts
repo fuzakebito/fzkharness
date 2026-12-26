@@ -4277,6 +4277,7 @@ it.effect("control and workspace commands do not read finished runs or answered 
       threadId,
       projectId: sourceProjectId,
       title: "Control guards",
+      instructions: "Initial",
       modelSelection,
       runtimeMode: "full-access",
       interactionMode: "default",
@@ -4285,6 +4286,19 @@ it.effect("control and workspace commands do not read finished runs or answered 
       createdBy: "user",
       creationSource: "web",
     });
+    assert.equal((yield* projections.getThread(threadId)).instructions, "Initial");
+    for (const instructions of ["Revised", ""]) {
+      yield* orchestrator.dispatch({
+        type: "thread.metadata.update",
+        commandId: CommandId.make("change-instructions-" + instructions.length),
+        threadId,
+        instructions,
+      });
+      assert.equal(
+        (yield* projections.getThread(threadId)).instructions,
+        instructions || undefined,
+      );
+    }
     yield* projections.apply({
       id: EventId.make("control-guards-session"),
       type: "provider-session.attached",

@@ -5190,6 +5190,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       branch: command.branch,
       worktreePath: command.worktreePath,
       ...(command.toolOverrides === undefined ? {} : { toolOverrides: command.toolOverrides }),
+      ...(command.instructions?.trim() ? { instructions: command.instructions } : {}),
       ...(group === undefined ? {} : { group }),
       activeProviderThreadId: null,
       pullRequests:
@@ -6101,8 +6102,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const toolOverridesChanged =
       command.type === "thread.tool-overrides.set" &&
       !threadToolOverridesEqual(command.toolOverrides, thread.toolOverrides);
+    const instructionsChanged =
+      command.type === "thread.metadata.update" &&
+      command.instructions !== undefined &&
+      command.instructions !== (thread.instructions ?? "");
+    const sessionSettingsChanged = toolOverridesChanged || instructionsChanged;
     const needsProviderState =
-      toolOverridesChanged ||
+      sessionSettingsChanged ||
       command.type === "thread.runtime-mode.set" ||
       command.type === "thread.model-selection.set" ||
       command.type === "provider.switch" ||
@@ -6165,7 +6171,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                   (session) => !session.capabilities.sessions.supportsRuntimeModeSwitchInSession,
                 )
                 .map((session) => session.id)
-            : toolOverridesChanged
+            : sessionSettingsChanged
               ? (providerContext?.providerSessions ?? []).map((session) => session.id)
               : (providerSwitchPlan?.releaseProviderSessionIds ?? []),
     );
@@ -6188,7 +6194,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           : command.type === "thread.metadata.update" &&
               command.expectedWorktreePath === undefined &&
               command.continuation === undefined
-            ? "switch worktrees"
+            ? instructionsChanged
+              ? "change instructions"
+              : "switch worktrees"
             : undefined;
       // A thread can keep another provider's idle session bound; only the active run's own matters.
       if (
@@ -6229,7 +6237,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
 
     const now = yield* DateTime.now;
-    if (toolOverridesChanged) {
+    if (sessionSettingsChanged) {
       const projection = yield* loadProjectionForCommand(
         command,
         ["runs", "runtimeRequests"],
@@ -6240,7 +6248,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
           commandType: command.type,
-          cause: "Tools can change once the thread's current work finishes.",
+          cause: instructionsChanged
+            ? "Instructions can change once the thread’s current work finishes."
+            : "Tools can change once the thread's current work finishes.",
         });
       }
     }
@@ -6583,6 +6593,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return {
             ...thread,
             ...(command.title === undefined ? {} : { title: command.title, titleRenamed: true }),
+            ...(command.instructions === undefined
+              ? {}
+              : { instructions: command.instructions.trim() ? command.instructions : undefined }),
             ...(command.limitRecovery === undefined ? {} : { limitRecovery }),
             ...(command.limitRecovery !== undefined &&
             limitRecovery?.snooze === true &&

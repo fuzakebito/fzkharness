@@ -348,6 +348,29 @@ describe("CodexAdapter runtime policy", () => {
     }),
   );
 
+  it.effect("keeps thread instructions intact across UTF-8 entry boundaries without MCP", () =>
+    Effect.gen(function* () {
+      const instructions = "あ".repeat(1333) + "😀second";
+      const params = yield* CodexAdapter.buildCodexTurnStartParams({
+        nativeThreadId: "native-instructions",
+        codexInput: [{ type: "text", text: "go" }],
+        modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
+        runtimePolicy: {
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          cwd: null,
+          instructions,
+        },
+      });
+      const entries = Object.values(params.additionalContext ?? {});
+      assert.equal(entries.length, 2);
+      assert.isTrue(
+        entries.every((e) => e.kind === "application" && Buffer.byteLength(e.value) <= 4000),
+      );
+      assert.equal(entries.map((e) => e.value).join(""), instructions);
+    }),
+  );
+
   it.effect("sends MCP app model context as untrusted Codex context", () =>
     Effect.gen(function* () {
       const policy = { runtimeMode: "full-access", interactionMode: "default", cwd: null } as const;

@@ -11,6 +11,28 @@ import {
 /** Codex silently truncates additionalContext values over 1,000 tokens, counted as UTF-8 bytes / 4. */
 export const CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES = 4_000;
 
+/** Keep each application entry below Codex's byte cap without splitting a Unicode scalar. */
+export function threadInstructionContext(instructions: string | undefined) {
+  if (!instructions) return undefined;
+  const entries: Record<string, V2AdditionalContextEntry> = {};
+  let value = "";
+  let bytes = 0;
+  let index = 0;
+  const flush = () => {
+    entries[`t3_code_thread_${String(++index).padStart(6, "0")}`] = { kind: "application", value };
+    bytes = 0;
+    value = "";
+  };
+  for (const char of instructions) {
+    const size = Buffer.byteLength(char);
+    if (bytes + size > CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES) flush();
+    value += char;
+    bytes += size;
+  }
+  flush();
+  return entries;
+}
+
 export interface T3CodeToolAvailability {
   readonly browser: boolean;
   readonly device: boolean;

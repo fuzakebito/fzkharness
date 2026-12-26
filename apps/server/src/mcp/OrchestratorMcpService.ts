@@ -4084,6 +4084,9 @@ const make = Effect.gen(function* () {
                   projectId: parent.thread.projectId,
                   title,
                   ...(request.title?.trim() ? { titleRenamed: true } : {}),
+                  ...(request.instructions === undefined
+                    ? {}
+                    : { instructions: request.instructions }),
                   modelSelection: target.modelSelection,
                   runtimeMode,
                   interactionMode,
