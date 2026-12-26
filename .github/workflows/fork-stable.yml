@@ -10,7 +10,7 @@ permissions:
   actions: read
   contents: read
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.repository }}-${{ github.workflow }}
   cancel-in-progress: false
 jobs:
   sync:
